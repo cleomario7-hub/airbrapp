@@ -2,7 +2,6 @@ package br.com.airbr.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -64,7 +63,7 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             databaseEnabled = true
             cacheMode = WebSettings.LOAD_DEFAULT
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_POLICY
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(false)
         }
@@ -73,11 +72,9 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
                 val host = uri.host.orEmpty().lowercase()
-
                 if (host == "www.airbr.com.br" || host == "airbr.com.br") {
                     return false
                 }
-
                 return try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                     true
@@ -114,17 +111,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        swipeRefresh.setOnRefreshListener {
-            webView.reload()
-        }
+        swipeRefresh.setOnRefreshListener { webView.reload() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    finish()
-                }
+                if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
 
@@ -135,9 +126,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_TARGET_URL)?.let { target ->
-            webView.loadUrl(target)
-        }
+        intent.getStringExtra(EXTRA_TARGET_URL)?.let { webView.loadUrl(it) }
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -158,7 +147,7 @@ class MainActivity : AppCompatActivity() {
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (!task.isSuccessful) return@addOnCompleteListener
             val token = task.result ?: return@addOnCompleteListener
-            getSharedPreferences("airbr_push_prefs", Context.MODE_PRIVATE)
+            getSharedPreferences("airbr_push_prefs", MODE_PRIVATE)
                 .edit()
                 .putString("fcm_token", token)
                 .apply()
@@ -167,10 +156,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncTokenToWordPressIfLoggedIn() {
-        val token = getSharedPreferences("airbr_push_prefs", Context.MODE_PRIVATE)
+        val token = getSharedPreferences("airbr_push_prefs", MODE_PRIVATE)
             .getString("fcm_token", null) ?: return
-
-        val escapedToken = token.replace("'", "\'")
+        val escapedToken = token.replace("'", "\\'")
         val js = """
             (function() {
                 if (typeof ajaxurl === 'undefined') return;
