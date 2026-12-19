@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "171474577634",
+    "project_id": "airbr-notifi",
+    "storage_bucket": "airbr-notifi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:171474577634:android:19fe2945933a42fb2bd6bb",
+        "android_client_info": {
+          "package_name": "br.com.airbr.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJSL3UsOYXNda4Un56KlBAWWDMLXuIxEw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
