@@ -16,12 +16,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null || true
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
+          printf "84831b9409646a918e30573bab4c9c91346d8abd\n504667f4c0de7af1a06de9f4b1727b84351f2910" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          printf "d975f751698a77b662f1254ddbe6fe02d9c2b17d" > "$ANDROID_HOME/licenses/android-googletv-license"
+          printf "e9acab5b5fbb560a72cfaec417737de5231c1a9f" > "$ANDROID_HOME/licenses/android-googlexr-license"
+          printf "33b6a2b64607f11b759f320ef9dff4ae5c47d97a" > "$ANDROID_HOME/licenses/google-gdk-license"
+          printf "60108f7c47a3719a11e614536f32463f6e49e8a8" > "$ANDROID_HOME/licenses/mips-android-sysimage-license"
+          printf "e79aa63162c3a5007668c32e7094131377d5669a" > "$ANDROID_HOME/licenses/android-sdk-arm-dbt-license"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
 
       - name: Decode release keystore
         env:
@@ -33,17 +41,15 @@ jobs:
 
       - name: Build AAB
         env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
           KEYSTORE_FILE: release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          if [ -f release.keystore ]; then
-            ./gradlew bundleRelease --no-daemon
-          else
-            ./gradlew bundleRelease -Pandroid.injected.signing.store.file=/dev/null --no-daemon || ./gradlew bundleRelease --no-daemon
-          fi
+          ./gradlew bundleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
