@@ -4,6 +4,12 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+// Só assina se o keystore existir de verdade (senão gera AAB sem assinatura, sem quebrar o build)
+val keystorePath: String? = System.getenv("KEYSTORE_FILE")
+val keystoreFile = if (!keystorePath.isNullOrBlank()) rootProject.file(keystorePath) else null
+val hasReleaseKey = keystoreFile != null && keystoreFile.exists() &&
+    !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank()
+
 android {
     namespace = "br.com.airbr.app"
     compileSdk = 35
@@ -17,10 +23,9 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("KEYSTORE_FILE")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = keystoreFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
@@ -35,7 +40,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val hasReleaseKey = !System.getenv("KEYSTORE_FILE").isNullOrBlank()
             if (hasReleaseKey) {
                 signingConfig = signingConfigs.getByName("release")
             }

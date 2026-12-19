@@ -78,7 +78,7 @@ class MainActivity : AppCompatActivity() {
                 return try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                     true
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     false
                 }
             }
@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity() {
                 return try {
                     fileChooserLauncher.launch(intent)
                     true
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     this@MainActivity.filePathCallback = null
                     false
                 }
@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         swipeRefresh.setOnRefreshListener { webView.reload() }
+        swipeRefresh.setOnChildScrollUpCallback { _, _ -> webView.scrollY > 0 }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
