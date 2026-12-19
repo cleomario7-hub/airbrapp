@@ -2,6 +2,8 @@ package br.com.airbr.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -121,13 +123,36 @@ class MainActivity : AppCompatActivity() {
         })
 
         requestNotificationPermissionIfNeeded()
-        val initialUrl = intent?.getStringExtra(EXTRA_TARGET_URL) ?: HOME_URL
-        webView.loadUrl(initialUrl)
+        createNotificationChannel()
+        webView.loadUrl(resolveTargetUrl(intent) ?: HOME_URL)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_TARGET_URL)?.let { webView.loadUrl(it) }
+        resolveTargetUrl(intent)?.let { webView.loadUrl(it) }
+    }
+
+    // Aceita só links https do próprio AirBR (notificação, extra "url" do FCM ou link aberto de fora)
+    private fun resolveTargetUrl(i: Intent?): String? {
+        val raw = i?.getStringExtra(EXTRA_TARGET_URL)
+            ?: i?.getStringExtra("url")
+            ?: i?.data?.toString()
+            ?: return null
+        val uri = Uri.parse(raw)
+        val host = uri.host.orEmpty().lowercase()
+        val ok = uri.scheme == "https" && (host == "www.airbr.com.br" || host == "airbr.com.br")
+        return if (ok) raw else null
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "airbr_messages",
+                "Mensagens e Avisos AirBR",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -162,11 +187,30 @@ class MainActivity : AppCompatActivity() {
         val escapedToken = token.replace("'", "\\'")
         val js = """
             (function() {
-                if (typeof ajaxurl === 'undefined') return;
-                var fd = new FormData();
-                fd.append('action', 'airbr_save_fcm_token');
-                fd.append('token', '$escapedToken');
-                fetch('/wp-admin/admin-ajax.php', { method: 'POST', credentials: 'same-origin', body: fd });
+                var token = '$escapedToken';
+                fetch('/wp-admin/admin-ajax.php?action=rest-nonce', { credentials: 'same-origin' })
+                    .then(function(r) { return r.ok ? r.text() : ''; })
+                    .then(function(nonce) {
+                        nonce = (nonce || '').trim();
+                        if (!nonce || nonce === '0' || nonce === '-1' || nonce.length > 20) return;
+                        var key = nonce + '|' + token;
+                        try {
+                            if (localStorage.getItem('airbr_fcm_synced') === key) return;
+                            if (sessionStorage.getItem('airbr_fcm_fail') === key) return;
+                        } catch (e) {}
+                        return fetch('/wp-json/airbr-push/v1/save-token', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+                            body: JSON.stringify({ token: token })
+                        }).then(function(r) {
+                            try {
+                                if (r.ok) localStorage.setItem('airbr_fcm_synced', key);
+                                else sessionStorage.setItem('airbr_fcm_fail', key);
+                            } catch (e) {}
+                        });
+                    })
+                    .catch(function() {});
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
