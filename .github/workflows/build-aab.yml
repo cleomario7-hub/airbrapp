@@ -7,8 +7,11 @@
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+          if [ -x ./gradlew ]; then
+            ./gradlew bundleRelease --no-daemon
+          elif command -v gradle >/dev/null 2>&1; then
+            gradle bundleRelease --no-daemon
+          else
+            echo "gradlew ausente e gradle não instalado no runner"
+            exit 1
           fi
-          chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
