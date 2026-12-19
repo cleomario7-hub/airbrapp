@@ -18,7 +18,7 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: 12.0
+          accept-android-sdk-licenses: true
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
@@ -38,6 +38,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          chmod +x gradlew
           if [ -f release.keystore ]; then
             ./gradlew bundleRelease --no-daemon
           else
