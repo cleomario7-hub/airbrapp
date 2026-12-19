@@ -1,0 +1,8 @@
+*.json
+!app/google-services.json
+!assetlinks.json
+.gradle/
+build/
+app/build/
+local.properties
+release.keystore
